@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alibaba Image Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .search-input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-button {
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .search-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-button:active {
+            transform: translateY(0);
+        }
+
+        .search-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-header {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .results-header h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .results-count {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            background: #f5f5f5;
+        }
+
+        .product-info {
+            padding: 20px;
+        }
+
+        .product-title {
+            font-size: 1em;
+            color: #333;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            height: 3em;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .download-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .download-button:hover {
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .download-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .download-button.downloading {
+            background: #ffa500;
+        }
+
+        .download-button.success {
+            background: #28a745;
+        }
+
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .success-message {
+            background: #28a745;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ Alibaba Image Downloader</h1>
+            <p>Search for products and download all their images</p>
+        </div>
+
+        <div class="search-box">
+            <div class="search-input-group">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Enter product search text (e.g., KAINA Front brake ratchet SHAANXI)"
+                    value="">
+                <button id="searchButton" class="search-button">Search</button>
+            </div>
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" id="useBrowser" style="width: 20px; height: 20px;">
+                    <span style="font-size: 14px; color: #666;">🌐 Open Browser (визуально откроется Chrome)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                    <input type="checkbox" id="useLocalFile" style="width: 20px; height: 20px;">
+                    <span style="font-size: 14px; color: #666;">📁 Use local HTML file (pages/search_page.html)</span>
+                </label>
+                <p style="font-size: 12px; color: #999; line-height: 1.5;">
+                    💡 <strong>Рекомендуется:</strong> Используйте "Open Browser" для обхода блокировок Alibaba. 
+                    Браузер откроется автоматически и загрузит страницу. Если появится CAPTCHA - решите её вручную в открывшемся окне.
+                </p>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+        <div id="successMessage" class="success-message"></div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <div>Searching for products...</div>
+        </div>
+
+        <div id="results" class="results">
+            <div class="results-header">
+                <h2>Search Results</h2>
+                <div class="results-count" id="resultsCount"></div>
+            </div>
+            <div id="productsGrid" class="products-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSearchText = '';
+
+        document.getElementById('searchButton').addEventListener('click', performSearch);
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        async function performSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const searchText = searchInput.value.trim();
+            const useLocalFile = document.getElementById('useLocalFile').checked;
+            const useBrowser = document.getElementById('useBrowser').checked;
+
+            if (!searchText) {
+                showError('Please enter search text');
+                return;
+            }
+
+            // Prevent using both options at once
+            if (useLocalFile && useBrowser) {
+                showError('Please choose only one option: Browser or Local File');
+                return;
+            }
+
+            currentSearchText = searchText;
+
+            // Hide previous results and errors
+            hideError();
+            hideSuccess();
+            document.getElementById('results').classList.remove('active');
+
+            // Show loading with appropriate message
+            const loadingDiv = document.getElementById('loading');
+            const loadingText = loadingDiv.querySelector('div:last-child');
+            if (useBrowser) {
+                loadingText.textContent = 'Opening browser... (This may take 10-30 seconds)';
+            } else {
+                loadingText.textContent = 'Searching for products...';
+            }
+            loadingDiv.classList.add('active');
+            document.getElementById('searchButton').disabled = true;
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        search_text: searchText,
+                        use_local_file: useLocalFile,
+                        use_browser: useBrowser
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.blocked && data.search_url) {
+                    showError(data.error + '\n\nSearch URL: ' + data.search_url);
+                } else if (data.error) {
+                    showError(data.error);
+                } else if (data.success) {
+                    displayResults(data.products);
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('searchButton').disabled = false;
+            }
+        }
+
+        function displayResults(products) {
+            const resultsDiv = document.getElementById('results');
+            const productsGrid = document.getElementById('productsGrid');
+            const resultsCount = document.getElementById('resultsCount');
+
+            if (products.length === 0) {
+                showError('No products found. Try a different search.');
+                return;
+            }
+
+            resultsCount.textContent = `Found ${products.length} products`;
+            productsGrid.innerHTML = '';
+
+            products.forEach((product, index) => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <img src="${product.image}" alt="${product.title}" class="product-image" loading="lazy">
+                    <div class="product-info">
+                        <div class="product-title">${product.title}</div>
+                        <button class="download-button" data-url="${product.url}" data-index="${index}">
+                            Download All Images
+                        </button>
+                    </div>
+                `;
+
+                const downloadBtn = card.querySelector('.download-button');
+                downloadBtn.addEventListener('click', () => downloadImages(product.url, downloadBtn));
+
+                productsGrid.appendChild(card);
+            });
+
+            resultsDiv.classList.add('active');
+        }
+
+        async function downloadImages(productUrl, button) {
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.classList.add('downloading');
+            button.textContent = 'Downloading...';
+
+            try {
+                const response = await fetch('/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        product_url: productUrl,
+                        search_text: currentSearchText
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                    button.classList.remove('downloading');
+                    button.textContent = originalText;
+                } else if (data.success) {
+                    button.classList.remove('downloading');
+                    button.classList.add('success');
+                    button.textContent = `✓ Downloaded ${data.downloaded} images`;
+                    showSuccess(data.message + ' to folder: ' + data.folder);
+                } else {
+                    showError(data.message);
+                    button.classList.remove('downloading');
+                    button.textContent = originalText;
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+                button.classList.remove('downloading');
+                button.textContent = originalText;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+            setTimeout(() => hideError(), 5000);
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').classList.remove('active');
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.classList.add('active');
+            setTimeout(() => hideSuccess(), 5000);
+        }
+
+        function hideSuccess() {
+            document.getElementById('successMessage').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

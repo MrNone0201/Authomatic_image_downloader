@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products Management - Alibaba Image Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-button {
+            padding: 12px 30px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-box {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .products-table {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f5f5f5;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .action-button {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .action-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #ffeaa7;
+            color: #856404;
+        }
+
+        .status-processing {
+            background: #74b9ff;
+            color: #004085;
+        }
+
+        .status-completed {
+            background: #55efc4;
+            color: #155724;
+        }
+
+        .status-cancelled {
+            background: #ff7675;
+            color: #721c24;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 1200px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: #333;
+        }
+
+        .close-button {
+            font-size: 2em;
+            cursor: pointer;
+            color: #999;
+            border: none;
+            background: none;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-button:hover {
+            color: #333;
+        }
+
+        /* Search Results Grid */
+        .search-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .result-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .result-card.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .result-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .result-card-title {
+            font-size: 0.9em;
+            line-height: 1.4;
+            height: 2.8em;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        /* Image Gallery */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .gallery-item:hover {
+            border-color: #667eea;
+        }
+
+        .gallery-item.selected {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .gallery-item-checkbox {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .gallery-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .gallery-controls button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-primary:hover, .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid rgba(102, 126, 234, 0.3);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Управление продуктами</h1>
+            <p>Автоматический поиск и скачивание изображений для базы продуктов</p>
+        </div>
+
+        <div class="nav-buttons">
+            <a href="/" class="nav-button">🔍 Поиск товаров</a>
+            <a href="/products" class="nav-button" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">📦 База продуктов</a>
+        </div>
+
+        <div class="stats-box">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalProducts">0</div>
+                    <div class="stat-label">Всего продуктов</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="processedProducts">0</div>
+                    <div class="stat-label">Обработано</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="pendingProducts">0</div>
+                    <div class="stat-label">Ожидает</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="products-table">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap;">
+                <h2 style="margin: 0;">Список продуктов</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="action-button" onclick="closeBrowser()" style="background: #e74c3c;">
+                        ❌ Закрыть браузер
+                    </button>
+                    <button class="action-button" onclick="resetAllStatuses()" style="background: #f39c12;">
+                        🔄 Сбросить статусы
+                    </button>
+                </div>
+            </div>
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <div>Загрузка продуктов...</div>
+            </div>
+            <div id="productsTableContainer" style="display: none;">
+                <table id="productsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Название (RU)</th>
+                            <th>Название (EN)</th>
+                            <th style="width: 120px;">Статус</th>
+                            <th style="width: 150px;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results Modal -->
+    <div id="searchModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="searchModalTitle">Результаты поиска</h2>
+                <button class="close-button" onclick="closeSearchModal()">&times;</button>
+            </div>
+            <div id="searchModalContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Поиск товаров на Alibaba...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Gallery Modal -->
+    <div id="galleryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="galleryModalTitle">Выбор изображений</h2>
+                <button class="close-button" onclick="closeGalleryModal()">&times;</button>
+            </div>
+            <div id="galleryModalMessage"></div>
+            <div class="gallery-controls">
+                <button class="btn-secondary" onclick="selectAllImages()">Выбрать все</button>
+                <button class="btn-secondary" onclick="deselectAllImages()">Снять все</button>
+                <button class="btn-primary" onclick="downloadSelectedImages()">Скачать выбранные (<span id="selectedCount">0</span>)</button>
+            </div>
+            <div id="galleryContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Загрузка изображений...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allProducts = [];
+        let currentProduct = null;
+        let currentProductUrl = '';
+        let allImages = [];
+        let selectedImages = new Set();
+        let productStatuses = {}; // Track status for each product
+        let imagesDownloaded = false; // Track if images were downloaded
+
+        // Load products on page load
+        window.addEventListener('DOMContentLoaded', loadProducts);
+
+        async function loadProducts() {
+            // Load saved statuses from localStorage
+            const savedStatuses = localStorage.getItem('productStatuses');
+            if (savedStatuses) {
+                productStatuses = JSON.parse(savedStatuses);
+            }
+
+            try {
+                const response = await fetch('/api/products');
+                const data = await response.json();
+
+                if (data.success) {
+                    allProducts = data.products;
+                    updateStats();
+                    renderProductsTable();
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('productsTableContainer').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('loading').innerHTML = `
+                    <div class="message message-error">
+                        Ошибка загрузки: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function updateStats() {
+            const total = allProducts.length;
+            const completed = Object.values(productStatuses).filter(s => s === 'completed').length;
+            const cancelled = Object.values(productStatuses).filter(s => s === 'cancelled').length;
+            const processing = Object.values(productStatuses).filter(s => s === 'processing').length;
+            const pending = total - completed - cancelled - processing;
+            
+            document.getElementById('totalProducts').textContent = total;
+            document.getElementById('processedProducts').textContent = completed;
+            document.getElementById('pendingProducts').textContent = pending;
+        }
+
+        function renderProductsTable() {
+            const tbody = document.getElementById('productsTableBody');
+            tbody.innerHTML = '';
+
+            allProducts.forEach((product, index) => {
+                const status = productStatuses[index] || 'pending';
+                let statusClass = 'status-pending';
+                let statusText = 'Ожидает';
+                
+                if (status === 'processing') {
+                    statusClass = 'status-processing';
+                    statusText = 'Обрабатывается';
+                } else if (status === 'completed') {
+                    statusClass = 'status-completed';
+                    statusText = 'Завершено';
+                } else if (status === 'cancelled') {
+                    statusClass = 'status-cancelled';
+                    statusText = 'Отмененный';
+                }
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${product.russian || '-'}</td>
+                    <td>${product.english || '-'}</td>
+                    <td><span class="status ${statusClass}" id="status-${index}">${statusText}</span></td>
+                    <td>
+                        <button class="action-button" onclick="searchProduct(${index})" id="btn-${index}">
+                            Найти товар
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function cancelProduct(index) {
+            if (confirm('Отменить этот товар? Статус будет установлен как "Отмененный".')) {
+                updateProductStatus(index, 'cancelled');
+                
+                // Close modals if open
+                document.getElementById('searchModal').classList.remove('active');
+                document.getElementById('galleryModal').classList.remove('active');
+            }
+        }
+
+        async function searchProduct(index) {
+            currentProduct = allProducts[index];
+            currentProduct.index = index; // Store index for later use
+            const russianName = currentProduct.russian || '';
+            const englishName = currentProduct.english || '';
+            const sku = currentProduct.SKU || '';
+
+            // Update status to processing
+            updateProductStatus(index, 'processing');
+
+            document.getElementById('searchModalTitle').textContent = `Поиск: ${russianName || englishName} (SKU: ${sku})`;
+            document.getElementById('searchModal').classList.add('active');
+            document.getElementById('searchModalContent').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Открытие браузера с 4 вкладками:</div>
+                    <ul style="text-align: left; margin-top: 10px;">
+                        <li>Google Images: ${russianName || englishName}</li>
+                        ${sku ? `<li>Made-in-China: SKU (${sku})</li>` : ''}
+                        ${englishName ? `<li>Made-in-China: English (${englishName})</li>` : ''}
+                        ${russianName ? `<li>Made-in-China: Russian (${russianName})</li>` : ''}
+                    </ul>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sku: sku,
+                        english: englishName,
+                        russian: russianName,
+                        use_local_file: false,
+                        use_browser: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.products.length > 0) {
+                    displaySearchResults(data.products);
+                } else {
+                    document.getElementById('searchModalContent').innerHTML = `
+                        <div class="message message-error">
+                            Товары не найдены. Попробуйте другой запрос.
+                        </div>
+                    `;
+                    // Revert to pending if no results
+                    updateProductStatus(index, 'pending');
+                }
+            } catch (error) {
+                document.getElementById('searchModalContent').innerHTML = `
+                    <div class="message message-error">
+                        Ошибка поиска: ${error.message}
+                    </div>
+                `;
+                // Revert to pending on error
+                updateProductStatus(index, 'pending');
+            }
+        }
+
+        function updateProductStatus(index, status) {
+            productStatuses[index] = status;
+            
+            // Update UI
+            const statusElement = document.getElementById(`status-${index}`);
+            if (statusElement) {
+                statusElement.className = 'status';
+                if (status === 'pending') {
+                    statusElement.classList.add('status-pending');
+                    statusElement.textContent = 'Ожидает';
+                } else if (status === 'processing') {
+                    statusElement.classList.add('status-processing');
+                    statusElement.textContent = 'Обрабатывается';
+                } else if (status === 'completed') {
+                    statusElement.classList.add('status-completed');
+                    statusElement.textContent = 'Завершено';
+                } else if (status === 'cancelled') {
+                    statusElement.classList.add('status-cancelled');
+                    statusElement.textContent = 'Отмененный';
+                }
+            }
+            
+            // Update stats
+            updateStats();
+            
+            // Save to localStorage
+            localStorage.setItem('productStatuses', JSON.stringify(productStatuses));
+        }
+
+        function displaySearchResults(products) {
+            const html = `
+                <div class="search-results">
+                    ${products.map((product, index) => `
+                        <div class="result-card" onclick="selectSearchResult(${index}, '${product.url}')">
+                            <img src="${product.image}" alt="${product.title}" loading="lazy">
+                            <div class="result-card-title">${product.title}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('searchModalContent').innerHTML = html;
+        }
+
+        async function selectSearchResult(index, url) {
+            currentProductUrl = url;
+            closeSearchModal();
+            await loadProductImages(url);
+        }
+
+        async function loadProductImages(productUrl) {
+            // Reset download flag when opening gallery
+            imagesDownloaded = false;
+            
+            document.getElementById('galleryModalTitle').textContent = `Изображения: ${currentProduct.russian || currentProduct.english}`;
+            document.getElementById('galleryModal').classList.add('active');
+            document.getElementById('galleryContent').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Загрузка изображений товара...</div>
+                </div>
+            `;
+            document.getElementById('galleryModalMessage').innerHTML = '';
+
+            try {
+                const response = await fetch('/api/product-images', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_url: productUrl })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.images.length > 0) {
+                    allImages = data.images;
+                    selectedImages = new Set(data.images); // Select all by default
+                    displayImageGallery();
+                } else {
+                    document.getElementById('galleryContent').innerHTML = `
+                        <div class="message message-error">
+                            Изображения не найдены на странице товара.
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('galleryContent').innerHTML = `
+                    <div class="message message-error">
+                        Ошибка загрузки изображений: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function displayImageGallery() {
+            const html = `
+                <div class="image-gallery">
+                    ${allImages.map((img, index) => `
+                        <div class="gallery-item ${selectedImages.has(img) ? 'selected' : ''}" onclick="toggleImageSelection('${img}')">
+                            <input type="checkbox" class="gallery-item-checkbox" ${selectedImages.has(img) ? 'checked' : ''} onchange="toggleImageSelection('${img}')">
+                            <img src="${img}" alt="Image ${index + 1}" loading="lazy">
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('galleryContent').innerHTML = html;
+            updateSelectedCount();
+        }
+
+        function toggleImageSelection(imageUrl) {
+            if (selectedImages.has(imageUrl)) {
+                selectedImages.delete(imageUrl);
+                console.log('Deselected:', imageUrl);
+            } else {
+                selectedImages.add(imageUrl);
+                console.log('Selected:', imageUrl);
+            }
+            console.log('Total selected:', selectedImages.size);
+            displayImageGallery();
+        }
+
+        function selectAllImages() {
+            selectedImages = new Set(allImages);
+            displayImageGallery();
+        }
+
+        function deselectAllImages() {
+            selectedImages.clear();
+            displayImageGallery();
+        }
+
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedImages.size;
+        }
+
+        async function downloadSelectedImages() {
+            if (selectedImages.size === 0) {
+                alert('Выберите хотя бы одно изображение');
+                return;
+            }
+
+            const imageUrlsArray = Array.from(selectedImages);
+            console.log('Downloading images:', imageUrlsArray);
+            console.log('Product name:', currentProduct.russian || currentProduct.english);
+
+            document.getElementById('galleryModalMessage').innerHTML = `
+                <div class="message message-success">
+                    <div class="spinner" style="width: 20px; height: 20px; display: inline-block; vertical-align: middle; margin-right: 10px;"></div>
+                    Скачивание ${selectedImages.size} изображений...
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/download-selected', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_urls: imageUrlsArray,
+                        product_name: currentProduct.russian || currentProduct.english
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('galleryModalMessage').innerHTML = `
+                        <div class="message message-success">
+                            ✓ Успешно скачано ${data.downloaded} изображений в папку: ${data.folder}
+                        </div>
+                    `;
+                    
+                    // Mark that images were downloaded
+                    imagesDownloaded = true;
+                    
+                    // Mark product as completed
+                    if (currentProduct && currentProduct.index !== undefined) {
+                        updateProductStatus(currentProduct.index, 'completed');
+                    }
+                } else {
+                    document.getElementById('galleryModalMessage').innerHTML = `
+                        <div class="message message-error">
+                            Ошибка: ${data.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('galleryModalMessage').innerHTML = `
+                    <div class="message message-error">
+                        Ошибка скачивания: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function closeSearchModal() {
+            document.getElementById('searchModal').classList.remove('active');
+        }
+
+        function closeGalleryModal() {
+            // If modal was opened with images but nothing was downloaded - mark as cancelled
+            if (allImages.length > 0 && !imagesDownloaded && currentProduct && currentProduct.index !== undefined) {
+                const currentStatus = productStatuses[currentProduct.index];
+                // Only set to cancelled if it's still in processing state (not completed)
+                if (currentStatus === 'processing') {
+                    updateProductStatus(currentProduct.index, 'cancelled');
+                }
+            }
+            
+            document.getElementById('galleryModal').classList.remove('active');
+            selectedImages.clear();
+            allImages = [];
+            imagesDownloaded = false; // Reset flag
+        }
+
+        function resetAllStatuses() {
+            if (!confirm('Сбросить все статусы? Это удалит информацию о завершённых продуктах.')) {
+                return;
+            }
+            
+            productStatuses = {};
+            localStorage.removeItem('productStatuses');
+            updateStats();
+            renderProductsTable();
+            alert('✓ Все статусы сброшены');
+        }
+
+        async function closeBrowser() {
+            if (!confirm('Закрыть браузер? Все открытые вкладки будут закрыты.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/close-browser', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('✓ Браузер закрыт');
+                }
+            } catch (error) {
+                console.error('Error closing browser:', error);
+                alert('Ошибка закрытия браузера');
+            }
+        }
+    </script>
+</body>
+</html>
